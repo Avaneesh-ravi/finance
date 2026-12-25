@@ -211,7 +211,7 @@
         /* ===== FINANCIAL SUMMARY GRID ===== */
         .fin-summary {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(2, 1fr);
             border: 1px solid #000;
             margin-top: 20px;
         }
@@ -223,12 +223,12 @@
             text-align: center;
         }
 
-        .fin-cell:nth-child(3n) {
+        .fin-cell:nth-child(2n) {
             border-right: none;
         }
 
-        .fin-cell:nth-last-child(-n+4) {
-            border-bottom: none;
+        .fin-cell:nth-last-child(-n+2):not(.fin-cell-full) {
+            border-bottom: 1px solid #000;
         }
 
         .fin-cell-full {
@@ -698,12 +698,22 @@
                         <div class="stat-label text-info" data-lang="interest">Total Interest</div>
                         <div class="stat-val text-info">₹<span id="dashInterest">0</span></div>
                     </div>
+                    <div class="col-12">
+                        <hr class="my-1 border-white border-opacity-25">
+                    </div>
+                    <div class="col-12">
+                        <div class="text-center" style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 138, 128, 0.35); border-radius: 12px; padding: 10px; cursor: pointer;"
+                            onclick="openPenaltiesView('viewDashboard')" role="button" aria-label="View penalties collected">
+                            <div style="color: #ffcdd2; font-size: 0.72rem; letter-spacing: 0.5px; text-transform: uppercase; font-weight: 700;">⚡ <span data-lang="penalty_received">PENALTY COLLECTED</span></div>
+                            <div style="color: #ff8a80; font-size: 1.25rem; font-weight: 700;">₹<span id="dashPenalty">0</span></div>
+                        </div>
+                    </div>
                 </div>
             </div>
             <div class="mb-4 position-relative">
                 <i class="fas fa-search position-absolute text-muted" style="left:15px;top:12px;"></i>
                 <input type="text" id="searchInput" class="form-control rounded-pill ps-5"
-                    placeholder="Search accounts..." oninput="debouncedFilter()" aria-label="Search accounts">
+                    placeholder="Search accounts or vehicle no..." oninput="debouncedFilter()" aria-label="Search accounts or vehicle number">
             </div>
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h6 id="filterAllLbl" class="fw-bold small m-0 text-primary"
@@ -718,10 +728,14 @@
 
         <!-- GIVEN LIST -->
         <div id="viewGiven" class="d-none">
-            <div class="d-flex justify-content-between mb-3">
-                <h5 class="fw-bold" data-lang="disbursement_report">Disbursement Report</h5>
-                <button class="btn btn-success btn-sm" onclick="exportGiven()"
-                    aria-label="Export to Excel">Excel</button>
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <h5 class="fw-bold m-0" data-lang="disbursement_report">Disbursement Report</h5>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-primary btn-sm" onclick="openFullReport()"
+                        aria-label="Open full loan report"><i class="fas fa-table me-1"></i> Full Report</button>
+                    <button class="btn btn-success btn-sm" onclick="exportGiven()"
+                        aria-label="Export to Excel">Excel</button>
+                </div>
             </div>
             <div class="table-responsive bg-white rounded shadow-sm">
                 <table class="table table-striped mb-0 text-center">
@@ -738,18 +752,57 @@
             </div>
         </div>
 
+        <!-- FULL REPORT -->
+        <div id="viewReport" class="d-none">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <button class="btn btn-light shadow-sm btn-sm" onclick="switchTab('viewGiven')"
+                    aria-label="Back to given list"><i class="fas fa-arrow-left"></i> <span data-lang="back">Back</span></button>
+                <h5 class="fw-bold m-0" style="color:var(--primary);"><i class="fas fa-file-alt me-2"></i>Full Report</h5>
+                <button class="btn btn-success btn-sm" onclick="exportFullReport()"
+                    aria-label="Export full report to Excel"><i class="fas fa-file-excel me-1"></i> Excel</button>
+            </div>
+            <div class="table-responsive bg-white rounded shadow-sm" style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
+                <table class="table table-striped table-hover mb-0 text-center align-middle" style="font-size:0.82rem;white-space:nowrap;">
+                    <thead class="table-success">
+                        <tr>
+                            <th>No</th>
+                            <th>Date</th>
+                            <th>Name</th>
+                            <th>Phone</th>
+                            <th>Address</th>
+                            <th>Guardian / Guarantor</th>
+                            <th>G. Phone</th>
+                            <th>Principal</th>
+                            <th>Int %</th>
+                            <th>Interest</th>
+                            <th>Dues</th>
+                            <th>Per Due</th>
+                            <th>Total Paid</th>
+                            <th>Due Amt (Bal)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="fullReportBody"></tbody>
+                </table>
+            </div>
+        </div>
+
         <!-- QUICK PAY -->
         <div id="viewQuickPay" class="d-none">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h5 class="fw-bold m-0" style="color:var(--primary);"><i class="fas fa-wallet me-2"></i><span
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2 mb-3">
+                <h5 class="fw-bold m-0 text-nowrap" style="color:var(--primary);"><i class="fas fa-wallet me-2"></i><span
                         data-lang="collection">Collection</span></h5>
-                <div class="d-flex gap-2">
-                    <button class="btn btn-sm rounded-pill px-3 fw-bold"
+                <div class="d-flex gap-2 flex-nowrap w-100 w-sm-auto justify-content-start justify-content-sm-end">
+                    <button class="btn btn-sm rounded-pill px-2 px-sm-3 fw-bold text-nowrap"
+                        style="background:#d32f2f;color:white;border:none;" onclick="openPenaltiesView('viewQuickPay')"
+                        aria-label="Show penalties collected">
+                        <i class="fas fa-exclamation-triangle me-1"></i> <span data-lang="penalties">Penalties</span>
+                    </button>
+                    <button class="btn btn-sm rounded-pill px-2 px-sm-3 fw-bold text-nowrap"
                         style="background:#185FA5;color:white;border:none;" onclick="toggleMonthlyProgress()"
                         aria-label="Show monthly progress">
                         <i class="fas fa-chart-bar me-1"></i><span data-lang="progress">Progress</span>
                     </button>
-                    <button class="btn btn-outline-primary btn-sm rounded-pill px-3" onclick="exportReceived()"
+                    <button class="btn btn-outline-primary btn-sm rounded-pill px-2 px-sm-3 text-nowrap" onclick="exportReceived()"
                         aria-label="Export received to Excel">
                         <i class="fas fa-file-excel me-1"></i> Excel
                     </button>
@@ -769,6 +822,8 @@
                                 <span class="input-group-text bg-light border-end-0"><i
                                         class="fas fa-hashtag"></i></span>
                                 <input type="text" id="qpLoanNo" class="form-control fw-bold border-start-0"
+                                    inputmode="numeric" pattern="[0-9]*"
+                                    oninput="this.value=this.value.replace(/[^0-9]/g,'')"
                                     onblur="fetchDetails()" placeholder="001" aria-label="Loan number">
                             </div>
                         </div>
@@ -795,6 +850,7 @@
                                         class="fas fa-indian-rupee-sign"></i></span>
                                 <input type="number" id="qpAmount"
                                     class="form-control fw-bold text-success border-start-0"
+                                    oninput="updateSplitPreview()"
                                     aria-label="Payment amount">
                             </div>
                         </div>
@@ -806,9 +862,22 @@
                                         class="fas fa-receipt"></i></span>
                                 <input type="text" id="qpRcpt" class="form-control border-start-0"
                                     placeholder="Enter Receipt No" inputmode="decimal" pattern="[0-9.\-]*"
-                                    oninput="this.value=this.value.replace(/[^0-9.\-]/g,'')"
+                                    onfocus="if(this.value.trim()===''){const n=getNextReceiptNo();if(n){this.value=n;updateSplitPreview();}}"
+                                    oninput="this.value=this.value.replace(/[^0-9.\-]/g,'');updateSplitPreview()"
                                     aria-label="Receipt number">
                             </div>
+                        </div>
+                        <div class="col-12">
+                            <label class="small fw-bold text-muted mb-1" for="qpSplitDues" data-lang="no_of_dues">No. of Dues</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bg-light border-end-0"><i
+                                        class="fas fa-layer-group"></i></span>
+                                <input type="number" id="qpSplitDues" class="form-control fw-bold border-start-0"
+                                    value="1" min="1" inputmode="numeric"
+                                    oninput="updateSplitPreview()"
+                                    aria-label="Number of dues">
+                            </div>
+                            <div id="qpSplitPreview" class="small text-muted mt-1" style="display:none;"></div>
                         </div>
                         <div class="col-12" id="qpPenaltyRow" style="display:none;">
                             <div class="p-3 rounded-3" style="background:#fff5f5;border:1.5px dashed #ef9a9a;">
@@ -957,6 +1026,89 @@
                     </div>
                 </div>
             </div>
+            <div class="card border-0 shadow-sm mb-4 overflow-hidden" style="border-radius:16px;">
+                <div class="p-3 text-white d-flex justify-content-between align-items-center"
+                    style="background:linear-gradient(135deg, var(--primary), var(--accent));">
+                    <h6 class="m-0 fw-bold"><i class="fas fa-list-alt me-2"></i><span data-lang="payment_details">Payment Details</span></h6>
+                    <button class="btn btn-light btn-sm rounded-pill px-3 fw-bold" style="color:var(--primary);"
+                        onclick="exportMonthlyPayments()" aria-label="Export monthly payments to Excel">
+                        <i class="fas fa-file-excel me-1"></i> Excel
+                    </button>
+                </div>
+                <div class="table-responsive bg-white">
+                    <table class="table table-hover mb-0 text-center align-middle" style="font-size:0.8rem;">
+                        <thead style="background-color:#f1f3f5;">
+                            <tr>
+                                <th class="py-2 text-muted fw-bold border-0" data-lang="date">Date</th>
+                                <th class="py-2 text-muted fw-bold border-0" data-lang="no">No</th>
+                                <th class="py-2 text-muted fw-bold border-0" data-lang="receipt">Rcpt</th>
+                                <th class="py-2 text-muted fw-bold border-0" data-lang="amt">Amt</th>
+                                <th class="py-2 text-muted fw-bold border-0 text-danger">Penalty</th>
+                                <th class="py-2 text-muted fw-bold border-0 text-primary" data-lang="prin_recv">Prin.Recv</th>
+                                <th class="py-2 text-muted fw-bold border-0 text-success" data-lang="int_recv">Int.Recv</th>
+                            </tr>
+                        </thead>
+                        <tbody id="monthlyPaymentsBody"></tbody>
+                        <tfoot id="monthlyPaymentsFoot" style="background-color:#f1f3f5;font-weight:bold;">
+                            <tr>
+                                <td colspan="3" class="py-2 text-end text-muted">TOTAL</td>
+                                <td class="py-2 text-success" id="mpTotAmt">₹0</td>
+                                <td class="py-2 text-danger" id="mpTotPenalty">-</td>
+                                <td class="py-2 text-primary" id="mpTotPrin">₹0</td>
+                                <td class="py-2 text-success" id="mpTotInt">₹0</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- PENALTIES COLLECTED -->
+        <div id="viewPenalties" class="d-none">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <button class="btn btn-light shadow-sm btn-sm" onclick="switchTab(penaltiesBackView)" aria-label="Back">
+                    <i class="fas fa-arrow-left"></i> <span data-lang="back">Back</span>
+                </button>
+            </div>
+            <div class="card border-0 shadow-sm mb-4 overflow-hidden" style="border-radius:16px;">
+                <div class="p-3 text-white d-flex justify-content-between align-items-center flex-wrap gap-2"
+                    style="background:linear-gradient(135deg,#b71c1c,#e53935);">
+                    <h6 class="m-0 fw-bold"><i class="fas fa-exclamation-triangle me-2"></i><span data-lang="penalties_collected">Penalties Collected</span></h6>
+                    <div class="d-flex gap-2 align-items-center">
+                        <div style="background:#8e0000;border-radius:20px;padding:2px 8px;">
+                            <select id="penaltyMonth" class="border-0" aria-label="Select month"
+                                style="background:transparent;color:white;font-weight:bold;cursor:pointer;outline:none;font-size:0.85rem;"
+                                onchange="renderPenaltiesView()"></select>
+                        </div>
+                        <div style="background:#8e0000;border-radius:20px;padding:2px 8px;">
+                            <select id="penaltyYear" class="border-0" aria-label="Select year"
+                                style="background:transparent;color:white;font-weight:bold;cursor:pointer;outline:none;font-size:0.85rem;"
+                                onchange="renderPenaltiesView()"></select>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body p-3 bg-white">
+                    <div class="d-flex justify-content-between align-items-center mb-3 p-3 rounded"
+                        style="background:#fff5f5;border:1px dashed #ef9a9a;">
+                        <span class="small fw-bold text-danger" data-lang="total_penalty_collected">Total Penalty Collected</span>
+                        <span class="fw-bold text-danger fs-5" id="penaltyTotalBanner">₹0</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0 text-center align-middle" style="font-size:0.85rem;">
+                            <thead style="background-color:#f1f3f5;">
+                                <tr>
+                                    <th class="py-2 text-muted fw-bold border-0">Date</th>
+                                    <th class="py-2 text-muted fw-bold border-0">Loan No</th>
+                                    <th class="py-2 text-muted fw-bold border-0">Borrower</th>
+                                    <th class="py-2 text-muted fw-bold border-0">Rcpt</th>
+                                    <th class="py-2 text-muted fw-bold border-0 text-danger">Penalty Amt</th>
+                                </tr>
+                            </thead>
+                            <tbody id="penaltiesTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <!-- LEDGER VIEW -->
@@ -975,6 +1127,9 @@
                             class="fas fa-edit"></i></button>
                     <button class="btn btn-danger shadow-sm btn-sm me-2" onclick="deleteLoan()"
                         aria-label="Delete loan"><i class="fas fa-trash"></i></button>
+                    <button class="btn btn-success shadow-sm btn-sm me-2" onclick="manualCloseLoanToggle()"
+                        aria-label="Toggle loan close" id="manualCloseBtn"><i class="fas fa-lock"
+                            id="manualCloseBtnIcon"></i></button>
                     <button class="btn btn-dark shadow-sm btn-sm" onclick="printLedger()" aria-label="Print ledger"><i
                             class="fas fa-print"></i></button>
                 </div>
@@ -1041,13 +1196,26 @@
                             class="fin-val"><span id="detailPercent"></span>%</span></div>
                     <div class="fin-cell"><span class="field-lbl" data-lang="total_int">Total Int</span><span
                             class="fin-val text-danger">₹<span id="detailTotalInt"></span></span></div>
-                    <div class="fin-cell bg-warning bg-opacity-10"><span class="field-lbl"
-                            data-lang="balance">Balance</span><span class="fin-val text-danger fs-5">₹<span
-                                id="detailRemaining"></span></span></div>
-                    <div class="fin-cell bg-info bg-opacity-10"><span class="field-lbl" data-lang="total_prin_paid">Prin. Paid</span><span class="fin-val text-primary">₹<span id="detailTotalPrinPaid"></span></span></div>
-                    <div class="fin-cell bg-success bg-opacity-10"><span class="field-lbl" data-lang="total_int_paid">Int. Paid</span><span class="fin-val text-success">₹<span id="detailTotalIntPaid"></span></span></div>
-                    <div class="fin-cell" style="background:#f3e5f5;"><span class="field-lbl" data-lang="total_paid">Total Paid</span><span class="fin-val" style="color:#7b1fa2;">₹<span id="detailTotalPaid"></span></span></div>
-                    <div class="fin-cell fin-cell-full" style="background:#fff8e1;"><span class="field-lbl" data-lang="prin_payable">Prin. Payable</span><span class="fin-val" style="color:#e65100;">₹<span id="detailPrinPayable"></span></span></div>
+                    <div class="fin-cell bg-warning bg-opacity-10"><span class="field-lbl" data-lang="total_paid">Total
+                            Paid</span><span class="fin-val" style="color:#7b1fa2;">₹<span
+                                id="detailTotalPaid"></span></span></div>
+                    <div class="fin-cell bg-info bg-opacity-10"><span class="field-lbl"
+                            data-lang="total_prin_paid">Prin. Paid</span><span class="fin-val text-primary">₹<span
+                                id="detailTotalPrinPaid"></span></span></div>
+                    <div class="fin-cell bg-success bg-opacity-10"><span class="field-lbl"
+                            data-lang="total_int_paid">Int. Paid</span><span class="fin-val text-success">₹<span
+                                id="detailTotalIntPaid"></span></span></div>
+                    <div class="fin-cell" style="background:#fff8e1;"><span class="field-lbl"
+                            data-lang="prin_payable">Prin. Payable</span><span class="fin-val"
+                            style="color:#e65100;">₹<span id="detailPrinPayable"></span></span></div>
+                    <div class="fin-cell" style="background:#fff5f5;"><span class="field-lbl"
+                            data-lang="int_payable">Int. Payable</span><span class="fin-val text-danger">₹<span
+                                id="detailIntPayable"></span></span></div>
+                    <div class="fin-cell fin-cell-full"
+                        style="background:#fff3e0; border-bottom:none; border-top:none;">
+                        <span class="field-lbl" data-lang="balance">Balance</span><span
+                            class="fin-val text-danger fs-5">₹<span id="detailRemaining"></span></span>
+                    </div>
                 </div>
                 <div class="penalty-card no-print">
                     <div class="penalty-header">
@@ -1358,8 +1526,10 @@
                     </div>
                 </div>
                 </div>
-                <div class="modal-footer border-0"><button class="btn btn-warning w-100 fw-bold"
-                        onclick="saveTransactionEdit()" data-lang="update_sync">UPDATE & SYNC</button></div>
+                <div class="modal-footer border-0 d-flex gap-2">
+                    <button class="btn btn-outline-danger fw-bold flex-fill" onclick="deleteTransactionFromModal()"><i class="fas fa-trash me-1"></i> DELETE</button>
+                    <button class="btn btn-warning fw-bold flex-fill" onclick="saveTransactionEdit()" data-lang="update_sync">UPDATE & SYNC</button>
+                </div>
             </div>
         </div>
     </div>
@@ -1416,6 +1586,13 @@
         // ============================================================
         const fmt = v => '₹' + Math.round(v).toLocaleString('en-IN');
         const fmtRaw = v => Math.round(v).toLocaleString('en-IN');
+
+        function formatDateDMY(dateStr) {
+            if (!dateStr || dateStr === '-') return dateStr || '-';
+            const parts = String(dateStr).split('-');
+            if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
+            return dateStr;
+        }
 
         // ============================================================
         // DEBOUNCE HELPER
@@ -1479,7 +1656,7 @@
                         const penalty = daysLate * penaltyRate;
                         totalDaysLate += daysLate;
                         totalPenalty += penalty;
-                        delayedList.push(`• தேதி: ${s.dueDate} | தொகை: ₹${expected} | தாமதம்: ${daysLate} நாட்கள் | அபராதம்: ₹${penalty}`);
+                        delayedList.push(`• தேதி: ${formatDateDMY(s.dueDate)} | தொகை: ₹${expected} | தாமதம்: ${daysLate} நாட்கள் | அபராதம்: ₹${penalty}`);
                     }
                 }
             });
@@ -1595,6 +1772,10 @@
                 localHistory = [];
                 snap.forEach(d => { const data = d.data(); data.uid = d.id; localHistory.push(data); });
                 renderHistory();
+                const rcptEl = document.getElementById('qpRcpt');
+                if (rcptEl) {
+                    rcptEl.placeholder = getNextReceiptNo() || 'Enter Receipt No';
+                }
             });
         }
 
@@ -1618,7 +1799,11 @@
                 monthly_progress: 'Monthly Progress', collection_progress: 'Collection Progress', progress: 'Progress',
                 prin_receivable: 'Prin. Receivable', int_receivable: 'Int. Receivable', loans_added: 'Loans Added',
                 total_prin_paid: 'Prin. Paid', total_int_paid: 'Int. Paid', total_paid: 'Total Paid',
+                int_payable: 'Int. Payable',
                 prin_payable: 'Prin. Payable',
+                penalty_received: 'Penalty Received', penalties_collected: 'Penalties Collected',
+                total_penalty_collected: 'Total Penalty Collected', no_of_dues: 'No. of Dues',
+                payment_details: 'Payment Details', all: 'All', penalties: 'Penalties',
             },
             ta: {
                 given: 'கொடுக்கப்பட்டது', received: 'பெறப்பட்டது', balance: 'நிலுவை', interest: 'வட்டி மொத்தம்', accounts: 'கணக்குகள்', closed_accounts: 'முடிக்கப்பட்டவை',
@@ -1636,7 +1821,11 @@
                 monthly_progress: 'மாதாந்திர முன்னேற்றம்', collection_progress: 'வசூல் முன்னேற்றம்', progress: 'முன்னேற்றம்',
                 prin_receivable: 'வர வேண்டிய அசல்', int_receivable: 'வர வேண்டிய வட்டி', loans_added: 'வழங்கப்பட்ட கடன்கள்',
                 total_prin_paid: 'செலுத்திய அசல்', total_int_paid: 'செலுத்திய வட்டி', total_paid: 'மொத்த செலுத்தியது',
+                int_payable: 'வர வேண்டிய வட்டி',
                 prin_payable: 'வர வேண்டிய அசல்',
+                penalty_received: 'பெறப்பட்ட அபராதம்', penalties_collected: 'வசூலிக்கப்பட்ட அபராதம்',
+                total_penalty_collected: 'மொத்த அபராத வசூல்', no_of_dues: 'தவணை எண்ணிக்கை',
+                payment_details: 'வரவு விவரங்கள்', all: 'அனைத்தும்', penalties: 'அபராதம்',
             }
         };
 
@@ -1653,7 +1842,7 @@
             localDB.forEach((loan, idx) => {
                 const totalExp = loan.loan.expected * loan.loan.dues;
                 const totalPaid = loan.schedule.reduce((acc, s) => acc + (parseFloat(s.paidAmount) || 0), 0);
-                if (totalPaid >= totalExp) return;
+                if (!loan.unlocked && (loan.manuallyClosed || totalPaid >= totalExp)) return;
                 loan.schedule.forEach(s => {
                     if (!s.isPaid) {
                         const due = new Date(s.dueDate);
@@ -1695,7 +1884,7 @@
                 <small class="badge bg-danger">${item.days} Days Late</small>
             </div>
             <div class="d-flex justify-content-between align-items-center mt-2">
-                <small class="text-muted">Due Date: ${item.date}</small>
+                <small class="text-muted">Due Date: ${formatDateDMY(item.date)}</small>
                 <div>
                    ${buttonsHtml}
                 </div>
@@ -1747,13 +1936,14 @@
                 else viewLedger(currentIdx);
             }
             initMonthlyFilter();
+            initPenaltiesFilter();
         }
 
         // ============================================================
         // TAB SWITCHING
         // ============================================================
         function switchTab(id, fromPopState = false) {
-    ['viewDashboard', 'viewQuickPay', 'viewLedger', 'viewGiven', 'viewProgress'].forEach(v => {
+    ['viewDashboard', 'viewQuickPay', 'viewLedger', 'viewGiven', 'viewProgress', 'viewPenalties', 'viewReport'].forEach(v => {
         const el = document.getElementById(v);
         if (el) el.classList.add('d-none');
     });
@@ -1761,7 +1951,16 @@
     document.querySelectorAll('.nav-item').forEach(e => e.classList.remove('active'));
     if (id === 'viewDashboard') document.getElementById('navDash').classList.add('active');
     if (id === 'viewGiven') document.getElementById('navGiven').classList.add('active');
-    if (id === 'viewQuickPay') document.getElementById('navPay').classList.add('active');
+    if (id === 'viewQuickPay') {
+        document.getElementById('navPay').classList.add('active');
+        const rcptEl = document.getElementById('qpRcpt');
+        if (rcptEl) {
+            rcptEl.placeholder = getNextReceiptNo() || 'Enter Receipt No';
+            updateSplitPreview();
+        }
+    }
+    if (id === 'viewPenalties') initPenaltiesFilter();
+    if (id === 'viewReport') renderFullReport();
 
     if (!fromPopState) {
         history.pushState({ view: id }, '', '');
@@ -1770,7 +1969,7 @@
 
 // Helper: show ledger view without touching history (used by openNotifLedger)
 function _renderLedgerView(d, idx) {
-    ['viewDashboard', 'viewQuickPay', 'viewLedger', 'viewGiven', 'viewProgress'].forEach(v => {
+    ['viewDashboard', 'viewQuickPay', 'viewLedger', 'viewGiven', 'viewProgress', 'viewPenalties', 'viewReport'].forEach(v => {
         const el = document.getElementById(v);
         if (el) el.classList.add('d-none');
     });
@@ -1790,7 +1989,7 @@ window.addEventListener('popstate', (e) => {
     }
 
     function reopenNotifModal(scrollTop) {
-        ['viewDashboard', 'viewQuickPay', 'viewLedger', 'viewGiven', 'viewProgress'].forEach(v => {
+        ['viewDashboard', 'viewQuickPay', 'viewLedger', 'viewGiven', 'viewProgress', 'viewPenalties', 'viewReport'].forEach(v => {
             const el = document.getElementById(v);
             if (el) el.classList.add('d-none');
         });
@@ -1836,61 +2035,123 @@ window.addEventListener('popstate', (e) => {
     switchTab(state.view, true);
 });
         // ============================================================
+        // PER-LOAN ALLOCATION HELPER (capped int/prin + overflow penalty)
+        // ============================================================
+        function getLoanAllocations(loan) {
+            const totalInt = parseFloat(loan.loan.totalInt) || 0;
+            const principal = parseFloat(loan.loan.principal) || 0;
+            const numDues = parseInt(loan.loan.dues) || 1;
+            const interestFactor = totalInt / numDues;
+            let remainingInterest = totalInt;
+            let remainingPrincipal = principal;
+            let totalPaid = 0, totalIntPaid = 0, totalOverflowPenalty = 0, totalExplicitPenalty = 0;
+            const byIndex = new Array(loan.schedule.length).fill(null);
+
+            loan.schedule.forEach((s, i) => {
+                if (s.isPaid && !s.manuallyClosed) {
+                    const paidAmt = parseFloat(s.paidAmount) || 0;
+                    const rowSchedInt = Math.min(paidAmt, interestFactor, remainingInterest);
+                    remainingInterest = Math.max(0, remainingInterest - rowSchedInt);
+                    const afterSchedInt = paidAmt - rowSchedInt;
+                    const rowPrinRecv = Math.min(afterSchedInt, remainingPrincipal);
+                    remainingPrincipal = Math.max(0, remainingPrincipal - rowPrinRecv);
+                    const afterPrin = afterSchedInt - rowPrinRecv;
+                    const rowExtraInt = Math.min(afterPrin, remainingInterest);
+                    remainingInterest = Math.max(0, remainingInterest - rowExtraInt);
+                    const rowIntRecv = rowSchedInt + rowExtraInt;
+                    const rowOverflowPenalty = Math.max(0, afterPrin - rowExtraInt);
+                    const explicitPenalty = parseFloat(s.penaltyPaid) || 0;
+
+                    totalPaid += paidAmt;
+                    totalIntPaid += rowIntRecv;
+                    totalOverflowPenalty += rowOverflowPenalty;
+                    totalExplicitPenalty += explicitPenalty;
+
+                    byIndex[i] = {
+                        paidAmt,
+                        rowIntRecv,
+                        rowPrinRecv,
+                        rowOverflowPenalty,
+                        explicitPenalty,
+                        remainingPrincipalAfter: remainingPrincipal
+                    };
+                }
+            });
+
+            const totalPrinPaid = totalPaid - totalIntPaid - totalOverflowPenalty;
+            const totalPenaltyReceived = totalExplicitPenalty + totalOverflowPenalty;
+
+            return {
+                byIndex,
+                totalInt,
+                principal,
+                interestFactor,
+                totalPaid,
+                totalIntPaid,
+                totalPrinPaid,
+                totalOverflowPenalty,
+                totalExplicitPenalty,
+                totalPenaltyReceived
+            };
+        }
+
+        // ============================================================
         // DASHBOARD UPDATE — no innerHTML += in loop
         // ============================================================
         function updateDashboard() {
             const list = document.getElementById('loansList');
             if (!list) return;
 
-            let tG = 0, tC = 0, tI = 0, tPR = 0, tIR = 0, tTotalExp = 0, closedCount = 0;
+            let tG = 0, tC = 0, tI = 0, tPR = 0, tIR = 0, tPending = 0, closedCount = 0;
             const rows = [];
 
             let tPenalty = 0;
             localDB.forEach((loan, i) => {
-                const totalInt = parseFloat(loan.loan.totalInt) || 0;
-                const numDues = parseInt(loan.loan.dues) || 1;
-                const interestFactor = totalInt / numDues;
+                const alloc = getLoanAllocations(loan);
                 const exp = loan.loan.expected * loan.loan.dues;
-                let loanPaid = 0;
+                const loanPaid = alloc.totalPaid;
 
-                loan.schedule.forEach(s => {
-                    if (s.isPaid) {
-                        const paidAmt = parseFloat(s.paidAmount) || 0;
-                        loanPaid += paidAmt;
-                        const rowIntRecv = paidAmt >= interestFactor ? interestFactor : paidAmt;
-                        const rowPrinRecv = paidAmt - rowIntRecv;
-                        tIR += rowIntRecv;
-                        tPR += rowPrinRecv;
-                        tPenalty += parseFloat(s.penaltyPaid) || 0;
-                    }
-                });
+                tIR += alloc.totalIntPaid;
+                tPR += alloc.totalPrinPaid;
+                tPenalty += alloc.totalPenaltyReceived;
+                tG += alloc.principal;
+                tC += loanPaid + alloc.totalExplicitPenalty;
+                tI += alloc.totalInt;
+                const isClosed = !loan.unlocked && (loan.manuallyClosed || loanPaid >= exp);
+                if (isClosed) closedCount++;
 
-                tG += parseFloat(loan.loan.principal) || 0;
-                tC += loanPaid;
-                tI += totalInt;
-                tTotalExp += exp;
-                if (loanPaid >= exp) closedCount++;
+                const vName = (loan.vehicle && loan.vehicle.name) ? loan.vehicle.name.trim() : '';
+                const vModel = (loan.vehicle && loan.vehicle.model) ? loan.vehicle.model.trim() : '';
+                const vReg = (loan.vehicle && loan.vehicle.reg) ? loan.vehicle.reg.trim() : '';
+                const vehNameModel = [vName, vModel].filter(Boolean).join(' ');
+                const vehDetail = [vehNameModel, vReg].filter(Boolean).join(' | ');
+                const searchStr = [loan.loanNo, loan.borrower, vName, vModel, vReg]
+                    .filter(Boolean).join(' ').toLowerCase().replace(/"/g, '&quot;');
+                const vehClean = vReg.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
 
                 rows.push(`
             <div class="col-md-6">
-                <div class="loan-card ${loanPaid >= exp ? 'closed' : 'active'}" onclick="openDashboardLedger(${i})" role="button" aria-label="View loan ${loan.loanNo}">
+                <div class="loan-card ${isClosed ? 'closed' : 'active'}" data-search="${searchStr}" data-vehiclereg="${vReg.toLowerCase()}" data-vehicleclean="${vehClean}" onclick="openDashboardLedger(${i})" role="button" aria-label="View loan ${loan.loanNo}">
                     <div class="d-flex justify-content-between">
                         <strong>#${loan.loanNo}</strong>
                         <span>₹${fmtRaw(loanPaid)}/${fmtRaw(exp)}</span>
                     </div>
                     <div class="text-primary fw-bold">${loan.borrower}</div>
+                    ${vehDetail ? `<div class="text-muted small mt-1" style="font-size:0.82rem;"><i class="fas fa-motorcycle me-1 text-secondary"></i>${vehDetail}</div>` : ''}
                 </div>
             </div>`);
             });
 
             list.innerHTML = rows.join('');
 
+            tPending = Math.max(0, (tG + tI) - (tPR + tIR));
+
             const setT = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
             setT('dashGiven', fmtRaw(tG));
             setT('dashCollected', fmtRaw(tC));
             setT('dashPrinRecv', fmtRaw(tPR));
             setT('dashIntRecv', fmtRaw(tIR));
-            setT('dashPending', fmtRaw(tTotalExp - tC));
+            setT('dashPending', fmtRaw(tPending));
             setT('dashInterest', fmtRaw(tI));
             setT('dashPenalty', fmtRaw(tPenalty));
             setT('totalCount', localDB.length);
@@ -1904,19 +2165,85 @@ window.addEventListener('popstate', (e) => {
         // ============================================================
         function renderGivenList() {
             const tb = document.getElementById('givenTableBody');
-            tb.innerHTML = localDB.map(x => `<tr><td>${x.loanNo}</td><td>${x.loan.date}</td><td>${x.borrower}</td><td>${x.loan.principal}</td></tr>`).join('');
+            tb.innerHTML = localDB.map((x, i) => `<tr style="cursor:pointer;" onclick="openDashboardLedger(${i})"><td>${x.loanNo}</td><td>${formatDateDMY(x.loan.date)}</td><td>${x.borrower}</td><td>${x.loan.principal}</td></tr>`).join('');
+        }
+
+        function parseRcptNum(r) {
+            const s = String(r ?? '').trim();
+            if (!s || s === '-' || s === '.') return null;
+            const n = Number(s);
+            return Number.isFinite(n) ? n : null;
+        }
+
+        function getSortedHistory() {
+            const groupMaxRcpt = new Map();
+            localHistory.forEach(h => {
+                const gKey = `${h.date || ''}|${String(h.loanNo ?? '')}`;
+                const num = parseRcptNum(h.rcpt);
+                if (num !== null) {
+                    const cur = groupMaxRcpt.has(gKey) ? groupMaxRcpt.get(gKey) : -Infinity;
+                    if (num > cur) groupMaxRcpt.set(gKey, num);
+                } else if (!groupMaxRcpt.has(gKey)) {
+                    groupMaxRcpt.set(gKey, -Infinity);
+                }
+            });
+            return [...localHistory].sort((a, b) => {
+                const dateDiff = new Date(b.date) - new Date(a.date);
+                if (dateDiff !== 0) return dateDiff;
+
+                const aLoan = String(a.loanNo ?? '');
+                const bLoan = String(b.loanNo ?? '');
+                if (aLoan !== bLoan) {
+                    const aMax = groupMaxRcpt.get(`${a.date || ''}|${aLoan}`);
+                    const bMax = groupMaxRcpt.get(`${b.date || ''}|${bLoan}`);
+                    if (bMax !== aMax) {
+                        if (bMax === -Infinity) return -1;
+                        if (aMax === -Infinity) return 1;
+                        return bMax - aMax;
+                    }
+                    return bLoan.localeCompare(aLoan, undefined, { numeric: true });
+                }
+
+                const aNum = parseRcptNum(a.rcpt);
+                const bNum = parseRcptNum(b.rcpt);
+                if (aNum !== null && bNum !== null && bNum !== aNum) return bNum - aNum;
+                if (aNum !== null && bNum === null) return -1;
+                if (aNum === null && bNum !== null) return 1;
+
+                return String(b.uid || '').localeCompare(String(a.uid || ''));
+            });
         }
 
         function renderHistory() {
             const tb = document.getElementById('qpHistoryBody');
-            const sorted = [...localHistory].sort((a, b) => new Date(b.date) - new Date(a.date) || b.uid.localeCompare(a.uid));
-            tb.innerHTML = sorted.map(h => `<tr>
-                <td>${h.date}</td>
+            const sorted = getSortedHistory().filter(h => {
+                if (h.manuallyClosed) return false;
+                if (String(h.rcpt || '').trim().toUpperCase() === 'CLOSED') return false;
+                const loan = localDB.find(l => String(l.loanNo) == String(h.loanNo));
+                if (loan && loan.schedule.some(s => s.manuallyClosed && String(s.paidDate || '') === String(h.date || '') && String(s.receiptNo || '') === String(h.rcpt || ''))) {
+                    return false;
+                }
+                return true;
+            });
+            tb.innerHTML = sorted.map(h => {
+                const loanIdx = localDB.findIndex(l => String(l.loanNo) == String(h.loanNo));
+                const loan = loanIdx > -1 ? localDB[loanIdx] : null;
+                let expectedAmt = loan ? (parseFloat(loan.loan.expected) || 0) : 0;
+                if (loan) {
+                    const matchRow = loan.schedule.find(s => s.isPaid && !s.manuallyClosed && String(s.paidDate || '') === String(h.date || '') && String(s.receiptNo || '') === String(h.rcpt || ''));
+                    if (matchRow && matchRow.expectedAmt) expectedAmt = parseFloat(matchRow.expectedAmt) || expectedAmt;
+                }
+                const isUnderpaid = expectedAmt > 0 && (parseFloat(h.amt) || 0) < expectedAmt;
+                const classes = isUnderpaid ? ' class="table-warning"' : '';
+                const rowAttr = loanIdx > -1 ? ` style="cursor:pointer;" onclick="openDashboardLedger(${loanIdx})"` : '';
+                return `<tr${rowAttr}${classes}>
+                <td>${formatDateDMY(h.date)}</td>
                 <td>${h.loanNo}</td>
                 <td>${h.rcpt}</td>
                 <td>${h.amt}</td>
                 <td>${h.penaltyPaid > 0 ? `<span class="badge bg-danger">₹${h.penaltyPaid}</span>` : '<span class="text-muted">-</span>'}</td>
-            </tr>`).join('');
+            </tr>`;
+            }).join('');
         }
 
         // ============================================================
@@ -1943,9 +2270,12 @@ window.addEventListener('popstate', (e) => {
         }
 
         function filterLoans() {
-            const q = document.getElementById('searchInput').value.toLowerCase();
+            const q = document.getElementById('searchInput').value.toLowerCase().trim();
+            const qClean = q.replace(/[^a-zA-Z0-9]/g, '');
             document.querySelectorAll('.loan-card').forEach(c => {
-                const matchesText = c.innerText.toLowerCase().includes(q);
+                const searchAttr = c.getAttribute('data-search') || '';
+                const vClean = c.getAttribute('data-vehicleclean') || '';
+                const matchesText = searchAttr.includes(q) || (qClean && vClean.includes(qClean));
                 const isClosed = c.classList.contains('closed');
                 const matchesFilter = filterMode === 'all' || (filterMode === 'closed' && isClosed);
                 c.parentElement.style.display = (matchesText && matchesFilter) ? 'block' : 'none';
@@ -1956,7 +2286,56 @@ window.addEventListener('popstate', (e) => {
         // EXPORT
         // ============================================================
         function exportGiven() { let c = "No,Date,Name,Amt\n"; localDB.forEach(x => { c += `${x.loanNo},${x.loan.date},${x.borrower},${x.loan.principal}\n`; }); downloadCSV(c, 'Given.csv'); }
-        function exportReceived() { let c = "Date,No,Rcpt,Amt\n"; localHistory.forEach(h => { c += `${h.date},${h.loanNo},${h.rcpt},${h.amt}\n`; }); downloadCSV(c, 'Received.csv'); }
+        function exportReceived() {
+            let c = "Date,No,Rcpt,Amt,Penalty\n";
+            let totAmt = 0, totPen = 0;
+            const allocCache = new Map();
+            const usedSched = new Set();
+            const rows = getSortedHistory().filter(h => {
+                if (h.manuallyClosed) return false;
+                if (String(h.rcpt || '').trim().toUpperCase() === 'CLOSED') return false;
+                const loan = localDB.find(l => String(l.loanNo) == String(h.loanNo));
+                if (loan && loan.schedule.some(s => s.manuallyClosed && String(s.paidDate || '') === String(h.date || '') && String(s.receiptNo || '') === String(h.rcpt || ''))) {
+                    return false;
+                }
+                return true;
+            });
+            rows.forEach(h => {
+                const amt = parseFloat(h.amt) || 0;
+                let pen = parseFloat(h.penaltyPaid) || 0;
+                const loan = localDB.find(l => String(l.loanNo) == String(h.loanNo));
+                if (loan) {
+                    const lKey = String(loan.uid || loan.loanNo);
+                    if (!allocCache.has(lKey)) allocCache.set(lKey, getLoanAllocations(loan));
+                    const alloc = allocCache.get(lKey);
+                    let matchIdx = loan.schedule.findIndex((s, i) =>
+                        !usedSched.has(`${lKey}|${i}`) &&
+                        s.isPaid && !s.manuallyClosed &&
+                        String(s.paidDate || '') === String(h.date || '') &&
+                        String(s.receiptNo || '') === String(h.rcpt || '') &&
+                        Math.abs((parseFloat(s.paidAmount) || 0) - amt) < 0.01
+                    );
+                    if (matchIdx === -1) {
+                        matchIdx = loan.schedule.findIndex((s, i) =>
+                            !usedSched.has(`${lKey}|${i}`) &&
+                            s.isPaid && !s.manuallyClosed &&
+                            String(s.paidDate || '') === String(h.date || '') &&
+                            String(s.receiptNo || '') === String(h.rcpt || '')
+                        );
+                    }
+                    if (matchIdx > -1) {
+                        usedSched.add(`${lKey}|${matchIdx}`);
+                        const rowAlloc = alloc.byIndex[matchIdx];
+                        if (rowAlloc) pen += rowAlloc.rowOverflowPenalty;
+                    }
+                }
+                totAmt += amt;
+                totPen += pen;
+                c += `${formatDateDMY(h.date)},${h.loanNo},${h.rcpt},${h.amt},${pen > 0 ? Math.round(pen) : 0}\n`;
+            });
+            c += `,,TOTAL,${Math.round(totAmt)},${Math.round(totPen)}\n`;
+            downloadCSV(c, 'Received.csv');
+        }
         function downloadCSV(c, f) { const b = new Blob([c], { type: 'text/csv' }); const l = document.createElement('a'); l.href = URL.createObjectURL(b); l.download = f; l.click(); }
 
         // ============================================================
@@ -2152,14 +2531,14 @@ window.addEventListener('popstate', (e) => {
             currentDocId = d.uid;
 
             setText('detailLoanNo', d.loanNo);
-            setText('detailDate', d.loan.date);
+            setText('detailDate', formatDateDMY(d.loan.date));
             setText('detailBName', d.borrower);
             setText('detailBFather', d.borrowerInfo.father);
             setText('detailBAddress', d.borrowerInfo.address);
 
             // Compute paid early for SMS template
             const paid = d.schedule.reduce((acc, s) => acc + (parseFloat(s.paidAmount) || 0), 0);
-            const balance = (d.loan.expected * d.loan.dues) - paid;
+            const balance = Math.max(0, (d.loan.expected * d.loan.dues) - paid);
             const primaryPhone = d.borrowerInfo.phone || d.borrowerInfo.phone2 || '';
             const allPhones = [d.borrowerInfo.phone, d.borrowerInfo.phone2].filter(Boolean).join(' / ');
             const reminderMsg = getReminderMessage(d, 'general');
@@ -2224,24 +2603,16 @@ window.addEventListener('popstate', (e) => {
             document.getElementById('detailRemaining').innerText = fmtRaw(balance);
 
             // ---- PAID BREAKDOWN: Total Principal Paid, Total Interest Paid, Total Paid, Prin. Payable ----
-            const totalInterestForLoan = parseFloat(d.loan.totalInt) || 0;
-            const numberOfDuesForLoan = parseInt(d.loan.dues) || 1;
-            const interestFactorForLoan = totalInterestForLoan / numberOfDuesForLoan;
-            let sumPrinPaid = 0, sumIntPaid = 0, sumTotalPaid = 0;
-            d.schedule.forEach(s => {
-                if (s.isPaid) {
-                    const p = parseFloat(s.paidAmount) || 0;
-                    const ir = p >= interestFactorForLoan ? interestFactorForLoan : p;
-                    const pr = p - ir;
-                    sumIntPaid += ir;
-                    sumPrinPaid += pr;
-                    sumTotalPaid += p;
-                }
-            });
-            // Prin. Payable = Principal − Principal already paid (simple & accurate)
-            const sumPrinPayable = Math.max(0, (parseFloat(d.loan.principal) || 0) - sumPrinPaid);
+            const alloc = getLoanAllocations(d);
+            const sumTotalPaid = alloc.totalPaid;
+            const sumIntPaid = alloc.totalIntPaid;
+            const sumPrinPaid = alloc.totalPrinPaid;
+            // Prin. Payable = Principal − Principal already paid (clamped to 0)
+            const sumPrinPayable = Math.max(0, alloc.principal - sumPrinPaid);
+            const sumIntPayable = Math.max(0, alloc.totalInt - sumIntPaid);
             document.getElementById('detailTotalPrinPaid').innerText = fmtRaw(sumPrinPaid);
             document.getElementById('detailTotalIntPaid').innerText = fmtRaw(sumIntPaid);
+            document.getElementById('detailIntPayable').innerText = fmtRaw(sumIntPayable);
             document.getElementById('detailTotalPaid').innerText = fmtRaw(sumTotalPaid);
             document.getElementById('detailPrinPayable').innerText = fmtRaw(sumPrinPayable);
             // ---- END PAID BREAKDOWN ----
@@ -2259,8 +2630,24 @@ window.addEventListener('popstate', (e) => {
 
             // ---- CLOSED LOAN: watermark + red heading ----
             const exp = d.loan.expected * d.loan.dues;
-            const isClosed = paid >= exp;
+            const isClosed = !d.unlocked && (d.manuallyClosed || paid >= exp);
             const sheet = document.querySelector('.ledger-sheet');
+
+            const mcBtn = document.getElementById('manualCloseBtn');
+            const mcIcon = document.getElementById('manualCloseBtnIcon');
+            if (mcBtn) {
+                mcBtn.style.display = '';
+                if (isClosed) {
+                    mcBtn.className = 'btn btn-warning shadow-sm btn-sm me-2';
+                    if (mcIcon) mcIcon.className = 'fas fa-lock-open';
+                    mcBtn.title = 'Click to Unlock Loan';
+                } else {
+                    mcBtn.className = 'btn btn-success shadow-sm btn-sm me-2';
+                    if (mcIcon) mcIcon.className = 'fas fa-lock';
+                    mcBtn.title = 'Click to Manually Close Loan';
+                }
+            }
+
             const loanNoHeading = document.querySelector('#viewLedger h4.fw-bold');
             if (isClosed) {
                 sheet.classList.add('loan-closed');
@@ -2297,40 +2684,46 @@ window.addEventListener('popstate', (e) => {
             const tb = document.getElementById('detailTableBody');
             const d = localDB[currentIdx];
             const today = new Date(); today.setHours(0, 0, 0, 0);
-            let runningPrinBalance = parseFloat(d.loan.principal) || 0;
-            const totalInterest = parseFloat(d.loan.totalInt) || 0;
-            const numberOfDues = parseInt(d.loan.dues) || 1;
-            const interestFactor = totalInterest / numberOfDues;
+            const alloc = getLoanAllocations(d);
             const rows = [];
 
             schedule.forEach((s, i) => {
-                let actionBtn = '', intRecv = 0, prinRecv = 0, penaltyDisplay = '-';
+                let actionBtn = '', intRecv = 0, prinRecv = 0, runningPrinBalance = 0, penaltyDisplay = '-';
                 const due = new Date(s.dueDate); due.setHours(0, 0, 0, 0);
 
                 if (s.isPaid) {
-                    const paidAmt = parseFloat(s.paidAmount) || 0;
+                    const rowAlloc = alloc.byIndex[i];
+                    intRecv = rowAlloc ? rowAlloc.rowIntRecv : 0;
+                    prinRecv = rowAlloc ? rowAlloc.rowPrinRecv : 0;
+                    runningPrinBalance = rowAlloc ? rowAlloc.remainingPrincipalAfter : 0;
+                    const rowOverflowPenalty = rowAlloc ? rowAlloc.rowOverflowPenalty : 0;
                     const pDate = new Date(s.paidDate); pDate.setHours(0, 0, 0, 0);
                     if (pDate > due) {
-    const daysLate = Math.ceil((pDate - due) / 86400000);
-    const totalPenalty = daysLate * penaltyRate;
-    const penPaid = parseFloat(s.penaltyPaid) || 0;
-    const penRemaining = Math.max(0, totalPenalty - penPaid);
-    penaltyDisplay = `<div class="d-flex flex-column align-items-center gap-1">
-        <span class="text-muted small">${daysLate}d</span>
-        ${penPaid > 0
-            ? `<span class="badge bg-success" style="font-size:0.65rem;">₹${penPaid} paid</span>`
-            : ''}
-        ${penRemaining > 0
-            ? `<span class="badge bg-danger" style="font-size:0.65rem;">₹${penRemaining} due</span>`
-            : penPaid > 0 ? `<span class="badge bg-success" style="font-size:0.65rem;"><i class="fas fa-check"></i> cleared</span>` : ''}
-    </div>`;
-} else {
-    penaltyDisplay = `<i class="fas fa-check-circle text-success" title="Paid on time" aria-label="Paid on time"></i>`;
-}
-                    intRecv = paidAmt >= interestFactor ? interestFactor : paidAmt;
-                    prinRecv = paidAmt - intRecv;
-                    runningPrinBalance -= prinRecv;
-                    actionBtn = `<button class="btn btn-xs btn-outline-warning border-0" onclick="openEditTxn(${i})" aria-label="Edit transaction ${s.sno}"><i class="fas fa-pen"></i></button>`;
+                        const daysLate = Math.ceil((pDate - due) / 86400000);
+                        const totalPenalty = daysLate * penaltyRate;
+                        const penPaid = (parseFloat(s.penaltyPaid) || 0) + rowOverflowPenalty;
+                        const penRemaining = Math.max(0, totalPenalty - penPaid);
+                        penaltyDisplay = `<div class="d-flex flex-column align-items-center gap-1">
+                            <span class="text-muted small">${daysLate}d</span>
+                            ${penPaid > 0
+                                ? `<span class="badge bg-success" style="font-size:0.65rem;">₹${fmtRaw(penPaid)} paid</span>`
+                                : ''}
+                            ${penRemaining > 0
+                                ? `<span class="badge bg-danger" style="font-size:0.65rem;">₹${fmtRaw(penRemaining)} due</span>`
+                                : penPaid > 0 ? `<span class="badge bg-success" style="font-size:0.65rem;"><i class="fas fa-check"></i> cleared</span>` : ''}
+                        </div>`;
+                    } else if (rowOverflowPenalty > 0) {
+                        penaltyDisplay = `<div class="d-flex flex-column align-items-center gap-1">
+                            <i class="fas fa-check-circle text-success" title="Paid on time" aria-label="Paid on time"></i>
+                            <span class="badge bg-success" style="font-size:0.65rem;">₹${fmtRaw(rowOverflowPenalty)} paid</span>
+                        </div>`;
+                    } else {
+                        penaltyDisplay = `<i class="fas fa-check-circle text-success" title="Paid on time" aria-label="Paid on time"></i>`;
+                    }
+                    actionBtn = `<div class="d-flex justify-content-center align-items-center gap-1">
+                        <button class="btn btn-xs btn-outline-warning border-0" onclick="openEditTxn(${i})" aria-label="Edit transaction ${s.sno}"><i class="fas fa-pen"></i></button>
+                        <button class="btn btn-xs btn-outline-danger border-0" onclick="deleteDuePayment(${i})" aria-label="Delete transaction ${s.sno}"><i class="fas fa-trash"></i></button>
+                    </div>`;
                 } else {
                     let reminderIcons = '';
                     if (today > due) {
@@ -2354,12 +2747,14 @@ window.addEventListener('popstate', (e) => {
                     </div>`;
                 }
 
-                rows.push(`<tr>
+                const isUnderpaid = s.isPaid && !s.manuallyClosed && (parseFloat(s.paidAmount) || 0) < (parseFloat(s.expectedAmt) || 0);
+
+                rows.push(`<tr class="${isUnderpaid ? 'table-warning' : ''}">
             <td>${s.sno}</td>
-            <td>${s.dueDate}</td>
+            <td>${formatDateDMY(s.dueDate)}</td>
             <td class="fw-bold">₹${fmtRaw(s.expectedAmt)}</td>
             <td>${penaltyDisplay}</td>
-            <td class="fw-bold">${s.paidDate || '-'}</td>
+            <td class="fw-bold">${s.paidDate ? formatDateDMY(s.paidDate) : '-'}</td>
             <td>${s.receiptNo || '-'}</td>
             <td class="fw-bold text-success">${s.paidAmount ? fmtRaw(s.paidAmount) : '-'}</td>
             <td class="text-primary">${s.isPaid ? fmtRaw(prinRecv) : '-'}</td>
@@ -2381,7 +2776,8 @@ window.addEventListener('popstate', (e) => {
             const d = localDB[currentIdx];
             let totalDays = 0;
 
-            let totalPenaltyPaid = 0;
+            const alloc = getLoanAllocations(d);
+            let totalPenaltyPaid = alloc.totalPenaltyReceived;
 d.schedule.forEach(s => {
     const due = new Date(s.dueDate); due.setHours(0, 0, 0, 0);
     if (!s.isPaid) {
@@ -2389,7 +2785,6 @@ d.schedule.forEach(s => {
     } else {
         const pDate = new Date(s.paidDate); pDate.setHours(0, 0, 0, 0);
         if (pDate > due) totalDays += Math.ceil((pDate - due) / 86400000);
-        totalPenaltyPaid += parseFloat(s.penaltyPaid) || 0;
     }
 });
 
@@ -2459,6 +2854,62 @@ if (penSummary) {
                     .then(() => { showToast('Loan deleted'); switchTab('viewDashboard'); })
                     .catch(e => showToast('Delete failed: ' + e.message, 'error'));
             }
+        }
+
+        // ============================================================
+        // MANUAL CLOSE LOAN
+        // ============================================================
+        async function manualCloseLoanToggle() {
+            const d = localDB[currentIdx];
+            const exp = d.loan.expected * d.loan.dues;
+            const totalPaid = d.schedule.reduce((acc, s) => acc + (parseFloat(s.paidAmount) || 0), 0);
+            const isClosed = !d.unlocked && (d.manuallyClosed || totalPaid >= exp);
+
+            if (isClosed) {
+                if (d.manuallyClosed) {
+                    const ok = await showConfirm('This will reopen the loan and restore all waived dues as unpaid. Proceed?', 'Reopen Loan?');
+                    if (!ok) return;
+                    const reopenedSchedule = d.schedule.map(s => {
+                        if (s.manuallyClosed) {
+                            return { ...s, isPaid: false, paidAmount: 0, paidDate: '', receiptNo: '', penaltyPaid: 0, manuallyClosed: false };
+                        }
+                        return s;
+                    });
+                    db.collection('loans').doc(currentDocId).update({ schedule: reopenedSchedule, manuallyClosed: false, manualCloseDate: '', unlocked: true })
+                        .then(() => { showToast('Loan unlocked & reopened successfully!'); viewLedger(currentIdx, true); })
+                        .catch(e => { showToast('Reopen failed: ' + e.message, 'error'); });
+                } else {
+                    const ok = await showConfirm('This will unlock this closed loan so penalty can be collected or recorded. Proceed?', 'Unlock Loan?');
+                    if (!ok) return;
+                    db.collection('loans').doc(currentDocId).update({ unlocked: true })
+                        .then(() => { showToast('Loan unlocked successfully!'); viewLedger(currentIdx, true); })
+                        .catch(e => { showToast('Unlock failed: ' + e.message, 'error'); });
+                }
+                return;
+            }
+
+            if (totalPaid >= exp) {
+                const ok = await showConfirm('This will lock and close this loan. Proceed?', 'Lock Loan?');
+                if (!ok) return;
+                db.collection('loans').doc(currentDocId).update({ unlocked: false })
+                    .then(() => { showToast('Loan locked & closed successfully!'); viewLedger(currentIdx, true); })
+                    .catch(e => { showToast('Lock failed: ' + e.message, 'error'); });
+                return;
+            }
+
+            const ok = await showConfirm('This will waive all remaining dues and close the loan early. Proceed?', 'Manual Close Loan?');
+            if (!ok) return;
+
+            const newSchedule = d.schedule.map(s => {
+                if (!s.isPaid) {
+                    return { ...s, isPaid: true, paidAmount: 0, paidDate: new Date().toISOString().split('T')[0], receiptNo: 'CLOSED', penaltyPaid: 0, manuallyClosed: true };
+                }
+                return s;
+            });
+
+            db.collection('loans').doc(currentDocId).update({ schedule: newSchedule, manuallyClosed: true, unlocked: false, manualCloseDate: new Date().toISOString().split('T')[0] })
+                .then(() => { showToast('Loan manually closed successfully!'); viewLedger(currentIdx, true); })
+                .catch(e => { showToast('Close failed: ' + e.message, 'error'); });
         }
 
         // ============================================================
@@ -2541,10 +2992,58 @@ if (penSummary) {
             newSchedule[idx].paidDate = nD; newSchedule[idx].receiptNo = nR; newSchedule[idx].paidAmount = nA;
             newSchedule[idx].penaltyPaid = nP;
             db.collection('loans').doc(currentDocId).update({ schedule: newSchedule });
-            const t = localHistory.find(t => t.loanNo == loanNum && t.date == oD && t.rcpt == oR);
+            const t = localHistory.find(t => t.loanNo == loanNum && (oR && oR !== '-' ? t.rcpt == oR : t.date == oD))
+                || localHistory.find(t => t.loanNo == loanNum && t.date == oD);
             if (t && t.uid) db.collection('transactions').doc(t.uid).update({ date: nD, rcpt: nR, amt: nA, penaltyPaid: nP });
             showToast('Transaction updated!');
             bootstrap.Modal.getInstance(document.getElementById('editTxnModal')).hide();
+        }
+
+        async function deleteDuePayment(schedIndex) {
+            if (currentIdx === null || !localDB[currentIdx]) return;
+            const ok = await showConfirm('Are you sure you want to delete this payment record? This will reset this due to unpaid.', 'Delete Payment?');
+            if (!ok) return;
+
+            const s = localDB[currentIdx].schedule[schedIndex];
+            if (!s) return;
+            const loanNum = localDB[currentIdx].loanNo;
+            const oldRcpt = s.receiptNo;
+            const oldDate = s.paidDate;
+
+            const newSchedule = [...localDB[currentIdx].schedule];
+            newSchedule[schedIndex] = {
+                sno: s.sno,
+                dueDate: s.dueDate,
+                expectedAmt: s.expectedAmt,
+                isPaid: false,
+                paidAmount: 0,
+                paidDate: '',
+                receiptNo: '',
+                penaltyPaid: 0,
+                manuallyClosed: false
+            };
+
+            try {
+                await db.collection('loans').doc(currentDocId).update({ schedule: newSchedule });
+                if (oldRcpt || oldDate) {
+                    const t = localHistory.find(t => t.loanNo == loanNum && (oldRcpt && oldRcpt !== '-' ? t.rcpt == oldRcpt : t.date == oldDate));
+                    if (t && t.uid) {
+                        await db.collection('transactions').doc(t.uid).delete().catch(e => console.error('Error deleting transaction record:', e));
+                    }
+                }
+                showToast('Payment deleted successfully!');
+            } catch (e) {
+                console.error('Delete payment failed:', e);
+                showToast('Delete failed: ' + e.message, 'error');
+            }
+        }
+
+        async function deleteTransactionFromModal() {
+            const idx = document.getElementById('editSchedIdx').value;
+            const modalEl = document.getElementById('editTxnModal');
+            const modalInstance = bootstrap.Modal.getInstance(modalEl);
+            if (modalInstance) modalInstance.hide();
+            await deleteDuePayment(parseInt(idx));
         }
 
         // ============================================================
@@ -2588,32 +3087,147 @@ if (penSummary) {
                 penRow.style.display = 'none';
                 document.getElementById('qpPenalty').value = 0;
             }
+            updateSplitPreview();
         }
 
-       function processQuickPay() {
+        function updateSplitPreview() {
+            const preview = document.getElementById('qpSplitPreview');
+            if (!preview) return;
+            const n = Math.max(1, parseInt(document.getElementById('qpSplitDues').value) || 1);
+            const totalAmt = Math.floor(parseFloat(document.getElementById('qpAmount').value) || 0);
+            const rcpt = (document.getElementById('qpRcpt').value || '').trim() || '...';
+            if (n <= 1 || totalAmt <= 0) {
+                preview.style.display = 'none';
+                preview.innerText = '';
+                return;
+            }
+            const base = Math.floor(totalAmt / n);
+            const rem = totalAmt % n;
+            preview.innerText = rem === 0
+                ? `→ ${n} rows × ₹${fmtRaw(base)} (Rcpt #${rcpt}, then -)`
+                : `→ ${n} rows: ₹${fmtRaw(base + rem)} + ${n - 1} × ₹${fmtRaw(base)} (Rcpt #${rcpt}, then -)`;
+            preview.style.display = 'block';
+        }
+
+        async function processQuickPay() {
             const no = document.getElementById('qpLoanNo').value;
             const date = document.getElementById('qpDate').value;
             const amount = document.getElementById('qpAmount').value;
             const receipt = document.getElementById('qpRcpt').value.trim();
             const penaltyPaid = parseFloat(document.getElementById('qpPenalty').value) || 0;
+            const n = Math.max(1, parseInt(document.getElementById('qpSplitDues').value) || 1);
             if (!no || !date || !amount || !receipt) { showToast('Please fill all required fields', 'error'); return; }
             if (receipt !== '-' && receipt !== '.' && localHistory.some(h => h.rcpt === receipt)) {
                 showToast('Receipt Number already exists!', 'error'); return;
             }
             const l = localDB.find(x => x.loanNo == no);
             if (!l) { showToast('Loan Not Found', 'error'); return; }
-            const idx = l.schedule.findIndex(s => !s.isPaid);
-            if (idx === -1) { showToast('This loan is fully paid!', 'info'); return; }
+            const unpaidIndices = [];
+            l.schedule.forEach((s, i) => { if (!s.isPaid) unpaidIndices.push(i); });
+            if (unpaidIndices.length === 0) { showToast('This loan is fully paid!', 'info'); return; }
+            if (unpaidIndices.length < n) {
+                showToast(`Only ${unpaidIndices.length} unpaid due(s) remaining on this loan!`, 'error');
+                return;
+            }
+
+            // Duplicate payment verification (same date & same month/year)
+            const targetMonth = date.slice(0, 7);
+            const sameDateMatches = [];
+            const sameMonthMatches = [];
+            const seenKeys = new Set();
+            const recordDup = (entryDate, entryRcpt, entryAmt) => {
+                if (!entryDate) return;
+                const dStr = String(entryDate).trim();
+                const rStr = String(entryRcpt || '-').trim();
+                const aStr = String(entryAmt || 0).trim();
+                const key = `${dStr}|${rStr}|${aStr}`;
+                if (seenKeys.has(key)) return;
+                seenKeys.add(key);
+                if (dStr === date) {
+                    sameDateMatches.push({ date: dStr, rcpt: rStr, amt: aStr });
+                } else if (dStr.slice(0, 7) === targetMonth) {
+                    sameMonthMatches.push({ date: dStr, rcpt: rStr, amt: aStr });
+                }
+            };
+            localHistory.forEach(h => {
+                if (String(h.loanNo) == String(l.loanNo)) recordDup(h.date, h.rcpt, h.amt);
+            });
+            l.schedule.forEach(s => {
+                if (s.isPaid && s.paidDate) recordDup(s.paidDate, s.receiptNo, s.paidAmount);
+            });
+            if (sameDateMatches.length > 0 || sameMonthMatches.length > 0) {
+                const fmtMatch = m => `${m.date} | Rcpt: ${m.rcpt} | ₹${fmtRaw(parseFloat(m.amt) || 0)}`;
+                const parts = [];
+                if (sameDateMatches.length > 0) {
+                    parts.push(`Same date (${date}): ${sameDateMatches.map(fmtMatch).join('; ')}`);
+                }
+                if (sameMonthMatches.length > 0) {
+                    parts.push(`Same month (${targetMonth}): ${sameMonthMatches.map(fmtMatch).join('; ')}`);
+                }
+                const title = sameDateMatches.length > 0 ? 'Duplicate Payment Date!' : 'Payment Exists This Month!';
+                const ok = await showConfirm(
+                    `Existing paid entry found for Loan #${l.loanNo} — ${parts.join(' • ')}. Do you still want to save this payment?`,
+                    title
+                );
+                if (!ok) return;
+            }
+
+            const totalAmt = Math.floor(parseFloat(amount) || 0);
+            const base = Math.floor(totalAmt / n);
+            const rem = totalAmt % n;
             const newSched = [...l.schedule];
-            newSched[idx].isPaid = true; newSched[idx].paidAmount = amount;
-            newSched[idx].paidDate = date; newSched[idx].receiptNo = receipt;
-            newSched[idx].penaltyPaid = penaltyPaid;
+            for (let k = 0; k < n; k++) {
+                const sIdx = unpaidIndices[k];
+                const rowAmt = n === 1 ? amount : String(k === 0 ? base + rem : base);
+                const rowRcpt = k === 0 ? receipt : '-';
+                const rowPen = k === 0 ? penaltyPaid : 0;
+                newSched[sIdx] = {
+                    ...newSched[sIdx],
+                    isPaid: true,
+                    paidAmount: rowAmt,
+                    paidDate: date,
+                    receiptNo: rowRcpt,
+                    penaltyPaid: rowPen
+                };
+            }
             db.collection('loans').doc(l.uid).update({ schedule: newSched });
-            db.collection('transactions').add({ date, loanNo: l.loanNo, amt: amount, rcpt: receipt, penaltyPaid });
+            for (let k = 0; k < n; k++) {
+                const rowAmt = n === 1 ? amount : String(k === 0 ? base + rem : base);
+                const rowRcpt = k === 0 ? receipt : '-';
+                const rowPen = k === 0 ? penaltyPaid : 0;
+                db.collection('transactions').add({ date, loanNo: l.loanNo, amt: rowAmt, rcpt: rowRcpt, penaltyPaid: rowPen });
+            }
             showToast('Payment saved!');
             ['qpLoanNo', 'qpName', 'qpAmount', 'qpRcpt'].forEach(id => document.getElementById(id).value = '');
+            const rcptEl = document.getElementById('qpRcpt');
+            if (rcptEl) {
+                let nextRcpt = getNextReceiptNo();
+                const savedNum = (receipt !== '-' && receipt !== '.' && receipt !== '') ? Number(receipt) : NaN;
+                const savedIntLen = receipt.split('.')[0].replace(/^-/, '').length;
+                if (Number.isFinite(savedNum) && savedIntLen <= 8) {
+                    const curNext = nextRcpt !== '' ? Number(nextRcpt) : -Infinity;
+                    if (Math.floor(savedNum) + 1 > curNext) nextRcpt = String(Math.floor(savedNum) + 1);
+                }
+                rcptEl.value = '';
+                rcptEl.placeholder = nextRcpt || 'Enter Receipt No';
+            }
+            document.getElementById('qpSplitDues').value = '1';
+            updateSplitPreview();
             document.getElementById('qpPenaltyRow').style.display = 'none';
             document.getElementById('qpPenalty').value = 0;
+        }
+
+        function getNextReceiptNo() {
+            const sorted = getSortedHistory();
+            for (let i = 0; i < sorted.length; i++) {
+                const s = String(sorted[i].rcpt ?? '').trim();
+                if (!s || s === '-' || s === '.') continue;
+                const intPart = s.split('.')[0].replace(/^-/, '');
+                if (intPart.length > 8) continue;
+                const n = Number(s);
+                if (Number.isFinite(n)) return String(Math.floor(n) + 1);
+            }
+            return '';
         }
 
         // ============================================================
@@ -2649,57 +3263,89 @@ if (penSummary) {
         // ============================================================
         function toggleMonthlyProgress() { switchTab('viewProgress'); initMonthlyFilter(); }
 
+        let currentMonthlyPayments = [];
+
         function initMonthlyFilter() {
             const mSel = document.getElementById('progressMonth');
             const ySel = document.getElementById('progressYear');
             if (!mSel || !ySel) return;
             const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
             const tamilMonths = ['ஜன', 'பிப்', 'மார்', 'ஏப்', 'மே', 'ஜூன்', 'ஜூல்', 'ஆக', 'செப்', 'அக்', 'நவ', 'டிச'];
+            const allLbl = uiTranslations[curLang].all || 'All';
             const savedMonth = mSel.value;
             const savedYear = ySel.value;
-            mSel.innerHTML = months.map((m, i) => `<option value="${i}" style="color:#2c3e50;background:#fff;">${curLang === 'ta' ? tamilMonths[i] : m}</option>`).join('');
+            mSel.innerHTML = `<option value="all" style="color:#2c3e50;background:#fff;">${allLbl}</option>` +
+                months.map((m, i) => `<option value="${i}" style="color:#2c3e50;background:#fff;">${curLang === 'ta' ? tamilMonths[i] : m}</option>`).join('');
             const yr = new Date().getFullYear();
-            ySel.innerHTML = Array.from({ length: YEAR_RANGE + 1 }, (_, j) => yr - j).map(y => `<option value="${y}" style="color:#2c3e50;background:#fff;">${y}</option>`).join('');
-            mSel.value = savedMonth !== '' ? savedMonth : new Date().getMonth();
-            ySel.value = savedYear || yr;
+            ySel.innerHTML = `<option value="all" style="color:#2c3e50;background:#fff;">${allLbl}</option>` +
+                Array.from({ length: YEAR_RANGE + 1 }, (_, j) => yr - j).map(y => `<option value="${y}" style="color:#2c3e50;background:#fff;">${y}</option>`).join('');
+            mSel.value = savedMonth !== '' ? savedMonth : String(new Date().getMonth());
+            ySel.value = savedYear !== '' ? savedYear : String(yr);
             renderMonthlyProgress();
         }
 
         function renderMonthlyProgress() {
-            const month = parseInt(document.getElementById('progressMonth').value);
-            const year = parseInt(document.getElementById('progressYear').value);
+            const mVal = document.getElementById('progressMonth').value;
+            const yVal = document.getElementById('progressYear').value;
+            const isAllMonth = mVal === 'all';
+            const isAllYear = yVal === 'all';
+            const month = isAllMonth ? null : parseInt(mVal);
+            const year = isAllYear ? null : parseInt(yVal);
+            const matchesPeriod = (dt) => {
+                if (isNaN(dt.getTime())) return false;
+                return (isAllYear || dt.getFullYear() === year) && (isAllMonth || dt.getMonth() === month);
+            };
             let mGiven = 0, mReceived = 0, mPrinRecv = 0, mIntRecv = 0, mPaid = 0, mDue = 0, mPrinReceivable = 0, mIntReceivable = 0, mLoansAddedCount = 0, mPenaltyCollected = 0;
+            const monthlyRows = [];
 
-            localDB.forEach(loan => {
+            localDB.forEach((loan, loanIdx) => {
                 const loanDate = new Date(loan.loan.date);
-                if (loanDate.getFullYear() === year && loanDate.getMonth() === month) {
+                if (matchesPeriod(loanDate)) {
                     mGiven += parseFloat(loan.loan.principal) || 0;
                     mLoansAddedCount++;
                 }
-                const totalInt = parseFloat(loan.loan.totalInt) || 0;
-                const numDues = parseInt(loan.loan.dues) || 1;
-                const intFactor = totalInt / numDues;
-                loan.schedule.forEach(s => {
+                const alloc = getLoanAllocations(loan);
+                const intFactor = alloc.interestFactor;
+                let mLoanPaid = 0, mLoanIntRecv = 0, mLoanOverflowPenalty = 0;
+                loan.schedule.forEach((s, i) => {
                     const due = new Date(s.dueDate);
-                    if (due.getFullYear() === year && due.getMonth() === month) {
+                    if (matchesPeriod(due)) {
                         mDue++;
                         const expAmt = parseFloat(s.expectedAmt) || 0;
                         mIntReceivable += intFactor;
                         mPrinReceivable += (expAmt - intFactor);
-                        if (s.isPaid) mPaid++;
+                        if (s.isPaid && !s.manuallyClosed) mPaid++;
                     }
-                    if (s.isPaid && s.paidDate) {
+                    if (s.isPaid && !s.manuallyClosed && s.paidDate) {
                         const pDate = new Date(s.paidDate);
-                        if (pDate.getFullYear() === year && pDate.getMonth() === month) {
-                            const p = parseFloat(s.paidAmount) || 0;
-                            mReceived += p;
-                            const ir = p >= intFactor ? intFactor : p;
-                            mIntRecv += ir;
-                            mPrinRecv += (p - ir);
-                            mPenaltyCollected += parseFloat(s.penaltyPaid) || 0;
+                        if (matchesPeriod(pDate)) {
+                            const rowAlloc = alloc.byIndex[i];
+                            const p = rowAlloc ? rowAlloc.paidAmt : (parseFloat(s.paidAmount) || 0);
+                            const ir = rowAlloc ? rowAlloc.rowIntRecv : 0;
+                            const overflow = rowAlloc ? rowAlloc.rowOverflowPenalty : 0;
+                            const explicitPen = parseFloat(s.penaltyPaid) || 0;
+                            const rowPen = explicitPen + overflow;
+                            const rowPrin = rowAlloc ? rowAlloc.rowPrinRecv : (p - ir - overflow);
+                            mLoanPaid += p;
+                            mLoanIntRecv += ir;
+                            mLoanOverflowPenalty += overflow;
+                            mPenaltyCollected += rowPen;
+                            monthlyRows.push({
+                                loanIdx,
+                                date: s.paidDate,
+                                loanNo: loan.loanNo,
+                                rcpt: s.receiptNo || '-',
+                                amt: p,
+                                penalty: rowPen,
+                                prinRecv: rowPrin,
+                                intRecv: ir
+                            });
                         }
                     }
                 });
+                mReceived += mLoanPaid;
+                mIntRecv += mLoanIntRecv;
+                mPrinRecv += (mLoanPaid - mLoanIntRecv - mLoanOverflowPenalty);
             });
 
             document.getElementById('mLoansAdded').innerText = mLoansAddedCount;
@@ -2715,6 +3361,225 @@ if (penSummary) {
             document.getElementById('mProgressPct').innerText = pct + '%';
             document.getElementById('mPaidCount').innerText = mPaid;
             document.getElementById('mDueCount').innerText = mDue - mPaid;
+
+            monthlyRows.sort((a, b) => new Date(b.date) - new Date(a.date));
+            currentMonthlyPayments = monthlyRows;
+            let totAmt = 0, totPenalty = 0, totPrin = 0, totInt = 0;
+            monthlyRows.forEach(r => {
+                totAmt += r.amt;
+                totPenalty += r.penalty;
+                totPrin += r.prinRecv;
+                totInt += r.intRecv;
+            });
+            const setTot = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
+            setTot('mpTotAmt', '₹' + fmtRaw(totAmt));
+            setTot('mpTotPenalty', totPenalty > 0 ? '₹' + fmtRaw(totPenalty) : '-');
+            setTot('mpTotPrin', '₹' + fmtRaw(totPrin));
+            setTot('mpTotInt', '₹' + fmtRaw(totInt));
+
+            const mpBody = document.getElementById('monthlyPaymentsBody');
+            if (mpBody) {
+                if (monthlyRows.length === 0) {
+                    mpBody.innerHTML = `<tr><td colspan="7" class="text-muted py-4">No payments for this period.</td></tr>`;
+                } else {
+                    mpBody.innerHTML = monthlyRows.map(r => `<tr style="cursor:pointer;" onclick="openDashboardLedger(${r.loanIdx})">
+                        <td>${formatDateDMY(r.date)}</td>
+                        <td class="fw-bold">${r.loanNo}</td>
+                        <td>${r.rcpt}</td>
+                        <td class="fw-bold text-success">${fmtRaw(r.amt)}</td>
+                        <td>${r.penalty > 0 ? `<span class="badge bg-danger">₹${fmtRaw(r.penalty)}</span>` : '<span class="text-muted">-</span>'}</td>
+                        <td class="text-primary">${fmtRaw(r.prinRecv)}</td>
+                        <td class="text-success">${fmtRaw(r.intRecv)}</td>
+                    </tr>`).join('');
+                }
+            }
+        }
+
+        function exportMonthlyPayments() {
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const mEl = document.getElementById('progressMonth');
+            const yEl = document.getElementById('progressYear');
+            const mVal = mEl ? mEl.value : 'all';
+            const yVal = yEl ? yEl.value : 'all';
+            const mLabel = mVal === 'all' ? 'All' : (months[parseInt(mVal)] || 'All');
+            const yLabel = yVal === 'all' ? 'All' : yVal;
+            const filename = `Payments_${mLabel}_${yLabel}.csv`;
+            let c = "Date,No,Rcpt,Amt,Penalty,Prin.Recv,Int.Recv\n";
+            currentMonthlyPayments.forEach(r => {
+                c += `${formatDateDMY(r.date)},${r.loanNo},${r.rcpt},${Math.round(r.amt)},${Math.round(r.penalty)},${Math.round(r.prinRecv)},${Math.round(r.intRecv)}\n`;
+            });
+            downloadCSV(c, filename);
+        }
+
+        // ============================================================
+        // PENALTIES COLLECTED VIEW
+        // ============================================================
+        let penaltiesBackView = 'viewQuickPay';
+        function openPenaltiesView(from = 'viewQuickPay') {
+            penaltiesBackView = from;
+            switchTab('viewPenalties');
+        }
+
+        function initPenaltiesFilter() {
+            const mSel = document.getElementById('penaltyMonth');
+            const ySel = document.getElementById('penaltyYear');
+            if (!mSel || !ySel) return;
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const tamilMonths = ['ஜன', 'பிப்', 'மார்', 'ஏப்', 'மே', 'ஜூன்', 'ஜூல்', 'ஆக', 'செப்', 'அக்', 'நவ', 'டிச'];
+            const allLbl = uiTranslations[curLang].all || 'All';
+            const savedMonth = mSel.value;
+            const savedYear = ySel.value;
+            mSel.innerHTML = `<option value="all" style="color:#2c3e50;background:#fff;">${allLbl}</option>` +
+                months.map((m, i) => `<option value="${i}" style="color:#2c3e50;background:#fff;">${curLang === 'ta' ? tamilMonths[i] : m}</option>`).join('');
+
+            const yearSet = new Set();
+            const curYr = new Date().getFullYear();
+            for (let j = 0; j <= YEAR_RANGE; j++) yearSet.add(curYr - j);
+            localDB.forEach(loan => {
+                loan.schedule.forEach(s => {
+                    if (s.isPaid && s.paidDate) {
+                        const y = new Date(s.paidDate).getFullYear();
+                        if (!isNaN(y)) yearSet.add(y);
+                    }
+                });
+            });
+            const years = Array.from(yearSet).sort((a, b) => b - a);
+            ySel.innerHTML = `<option value="all" style="color:#2c3e50;background:#fff;">${allLbl}</option>` +
+                years.map(y => `<option value="${y}" style="color:#2c3e50;background:#fff;">${y}</option>`).join('');
+            mSel.value = savedMonth !== '' ? savedMonth : 'all';
+            ySel.value = savedYear !== '' ? savedYear : 'all';
+            renderPenaltiesView();
+        }
+
+        function renderPenaltiesView() {
+            const tb = document.getElementById('penaltiesTableBody');
+            const banner = document.getElementById('penaltyTotalBanner');
+            if (!tb || !banner) return;
+            const mVal = document.getElementById('penaltyMonth').value;
+            const yVal = document.getElementById('penaltyYear').value;
+            const isAllMonth = mVal === 'all';
+            const isAllYear = yVal === 'all';
+            const month = isAllMonth ? null : parseInt(mVal);
+            const year = isAllYear ? null : parseInt(yVal);
+
+            const entries = [];
+            let totalPenalty = 0;
+            localDB.forEach((loan, loanIdx) => {
+                const alloc = getLoanAllocations(loan);
+                loan.schedule.forEach((s, i) => {
+                    if (!s.isPaid || s.manuallyClosed) return;
+                    const explicitPen = parseFloat(s.penaltyPaid) || 0;
+                    const overflowPen = alloc.byIndex[i] ? alloc.byIndex[i].rowOverflowPenalty : 0;
+                    const rowPen = explicitPen + overflowPen;
+                    if (rowPen <= 0) return;
+
+                    if (!isAllMonth || !isAllYear) {
+                        if (!s.paidDate) return;
+                        const pDate = new Date(s.paidDate);
+                        if (isNaN(pDate.getTime())) return;
+                        if (!isAllYear && pDate.getFullYear() !== year) return;
+                        if (!isAllMonth && pDate.getMonth() !== month) return;
+                    }
+
+                    totalPenalty += rowPen;
+                    entries.push({
+                        loanIdx,
+                        date: s.paidDate || '',
+                        loanNo: loan.loanNo,
+                        borrower: loan.borrower,
+                        rcpt: s.receiptNo || '-',
+                        amount: rowPen
+                    });
+                });
+            });
+
+            entries.sort((a, b) => new Date(b.date) - new Date(a.date));
+            banner.innerText = fmt(totalPenalty);
+            if (entries.length === 0) {
+                tb.innerHTML = `<tr><td colspan="5" class="text-muted py-4">No penalties collected for this period.</td></tr>`;
+                return;
+            }
+            tb.innerHTML = entries.map(e => `<tr style="cursor:pointer;" onclick="openDashboardLedger(${e.loanIdx})">
+                <td>${formatDateDMY(e.date)}</td>
+                <td class="fw-bold">#${e.loanNo}</td>
+                <td>${e.borrower}</td>
+                <td>${e.rcpt}</td>
+                <td><span class="badge bg-danger">₹${fmtRaw(e.amount)}</span></td>
+            </tr>`).join('');
+        }
+
+        // ============================================================
+        // FULL REPORT VIEW
+        // ============================================================
+        function openFullReport() {
+            switchTab('viewReport');
+        }
+
+        function renderFullReport() {
+            const tb = document.getElementById('fullReportBody');
+            if (!tb) return;
+            if (localDB.length === 0) {
+                tb.innerHTML = `<tr><td colspan="14" class="text-muted py-4">No loans found.</td></tr>`;
+                return;
+            }
+            tb.innerHTML = localDB.map((loan, idx) => {
+                const bInfo = loan.borrowerInfo || {};
+                const gInfo = loan.guarantor || {};
+                const lInfo = loan.loan || {};
+                const alloc = getLoanAllocations(loan);
+                const bPhone = [bInfo.phone, bInfo.phone2].filter(Boolean).join(' / ') || '-';
+                const gPhone = [gInfo.phone, gInfo.phone2].filter(Boolean).join(' / ') || '-';
+                const expTotal = (parseFloat(lInfo.expected) || 0) * (parseInt(lInfo.dues) || 0);
+                const bal = Math.max(0, expTotal - alloc.totalPaid);
+                return `<tr style="cursor:pointer;" onclick="openDashboardLedger(${idx})">
+                    <td class="fw-bold">${loan.loanNo}</td>
+                    <td>${formatDateDMY(lInfo.date)}</td>
+                    <td class="text-start fw-bold">${loan.borrower || '-'}</td>
+                    <td>${bPhone}</td>
+                    <td class="text-start">${bInfo.address || '-'}</td>
+                    <td class="text-start">${gInfo.name || '-'}</td>
+                    <td>${gPhone}</td>
+                    <td>${fmtRaw(parseFloat(lInfo.principal) || 0)}</td>
+                    <td>${lInfo.percent || 0}%</td>
+                    <td>${fmtRaw(parseFloat(lInfo.totalInt) || 0)}</td>
+                    <td>${lInfo.dues || 0}</td>
+                    <td>${fmtRaw(parseFloat(lInfo.expected) || 0)}</td>
+                    <td class="fw-bold text-success">${fmtRaw(alloc.totalPaid)}</td>
+                    <td class="fw-bold text-danger">${fmtRaw(bal)}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        function exportFullReport() {
+            const csvQ = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+            let c = "No,Date,Name,Phone,Address,Guardian / Guarantor,G. Phone,Principal,Int %,Interest,Dues,Per Due,Total Paid,Due Amt (Bal)\n";
+            localDB.forEach(loan => {
+                const bInfo = loan.borrowerInfo || {};
+                const gInfo = loan.guarantor || {};
+                const lInfo = loan.loan || {};
+                const alloc = getLoanAllocations(loan);
+                const bPhone = [bInfo.phone, bInfo.phone2].filter(Boolean).join(' / ') || '-';
+                const gPhone = [gInfo.phone, gInfo.phone2].filter(Boolean).join(' / ') || '-';
+                const expTotal = (parseFloat(lInfo.expected) || 0) * (parseInt(lInfo.dues) || 0);
+                const bal = Math.max(0, expTotal - alloc.totalPaid);
+                c += [
+                    csvQ(loan.loanNo),
+                    csvQ(formatDateDMY(lInfo.date)),
+                    csvQ(loan.borrower || '-'),
+                    csvQ(bPhone),
+                    csvQ(bInfo.address || '-'),
+                    csvQ(gInfo.name || '-'),
+                    csvQ(gPhone),
+                    Math.round(parseFloat(lInfo.principal) || 0),
+                    csvQ((lInfo.percent || 0) + '%'),
+                    Math.round(parseFloat(lInfo.totalInt) || 0),
+                    parseInt(lInfo.dues) || 0,
+                    Math.round(parseFloat(lInfo.expected) || 0),
+                    Math.round(alloc.totalPaid),
+                    Math.round(bal)
+                ].join(',') + '\n';
+            });
+            downloadCSV(c, 'Full_Loan_Report.csv');
         }
     </script>
 </body>
